@@ -60,6 +60,13 @@ label{display:block;margin:14px 0 6px;font-size:13px;color:#ddd}input,textarea{w
       <label for="creator">Creator username (optional)</label><input id="creator" placeholder="@creator">
       <label for="captionInput">Caption / note (optional)</label><textarea id="captionInput" placeholder="Why you saved this Reel…"></textarea>
       <div class="row"><button class="btn primary" id="add">Add Reel to public feed</button></div>
+      <div class="admin-list">
+        <strong>Import Instagram likes JSON</strong>
+        <p class="muted">Choose the specific JSON file from your Instagram data export that contains liked posts. ReelVault will find Instagram Reel/post links and add them to your collection. Existing links are skipped.</p>
+        <label for="likesJson">Instagram JSON file</label><input id="likesJson" type="file" accept=".json,application/json">
+        <div class="row"><button class="btn" id="importJson">Import links from JSON</button></div>
+        <div id="importStatus" class="status" role="status"></div>
+      </div>
       <div class="admin-list"><strong>Your collection</strong><div id="adminList" class="muted">Loading…</div></div>
     </div>
     <div id="status" class="status" role="status"></div>
@@ -189,6 +196,51 @@ document.getElementById("add").onclick=async()=>{
   document.getElementById("captionInput").value="";
   say("Reel added to the public feed.");await loadReels();
 };
+// Importer: recursively scans an Instagram export JSON for Reel/post URLs.
+function collectInstagramLinks(value, found=new Map()){
+  if(typeof value === "string"){
+    const matches = value.match(/https?:\/\/(?:www\.)?instagram\.com\/(?:reel|reels|p)\/[A-Za-z0-9_-]+\/?(?:\?[^\s"'<>]*)?/gi) || [];
+    for(const match of matches){
+      const parsed=shortcode(match);
+      if(parsed) found.set(parsed.code, parsed);
+    }
+  } else if(Array.isArray(value)){
+    value.forEach(item=>collectInstagramLinks(item,found));
+  } else if(value && typeof value === "object"){
+    Object.values(value).forEach(item=>collectInstagramLinks(item,found));
+  }
+  return found;
+}
+document.getElementById("importJson").onclick=async()=>{
+  const file=document.getElementById("likesJson").files[0];
+  const output=document.getElementById("importStatus");
+  if(!db){output.textContent="Connect Supabase first.";return;}
+  const {data:sessionData}=await db.auth.getSession();
+  if(!sessionData.session){output.textContent="Sign in as the admin before importing.";return;}
+  if(!file){output.textContent="Choose your Instagram JSON file first.";return;}
+  try{
+    output.textContent="Reading JSON file…";
+    const parsedJson=JSON.parse(await file.text());
+    const links=[...collectInstagramLinks(parsedJson).values()];
+    if(!links.length){output.textContent="No Instagram Reel or post links were found in this file. Try the JSON file specifically for liked posts.";return;}
+    const rows=links.map(link=>({shortcode:link.code,url:link.url,username:"",caption:""}));
+    let added=0;
+    for(let i=0;i<rows.length;i+=100){
+      const batch=rows.slice(i,i+100);
+      const {data,error}=await db.from("reels").upsert(batch,{onConflict:"shortcode",ignoreDuplicates:true}).select("shortcode");
+      if(error)throw error;
+      added+=(data||[]).length;
+      output.textContent=`Importing… ${Math.min(i+100,rows.length)} of ${rows.length} links checked.`;
+    }
+    output.textContent=`Finished. Found ${rows.length} links; added ${added} new Reels. Existing links were skipped.`;
+    document.getElementById("likesJson").value="";
+    await loadReels();
+  }catch(error){
+    console.error(error);
+    output.textContent="Import failed: "+(error.message||"Could not read this JSON file.");
+  }
+};
+
 async function removeReel(id){
   if(!db||!confirm("Remove this Reel from the public feed?"))return;
   const {error}=await db.from("reels").delete().eq("id",id);
