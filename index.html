@@ -1,270 +1,1335 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#08080b">
-<title>ReelVault — Reels worth keeping</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style>
-:root{color-scheme:dark;--bg:#08080b;--panel:#14141a;--line:#292933;--muted:#a1a1aa;--accent:#c084fc}
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;background:var(--bg);color:#fff;font-family:Inter,system-ui,Arial,sans-serif}
-body{overflow:hidden}.topbar{position:fixed;z-index:20;top:0;left:0;right:0;height:62px;padding:0 18px;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(#08080beF,#08080b00);pointer-events:none}
-.topbar>*{pointer-events:auto}.brand{font-weight:900;font-size:20px;letter-spacing:-.8px;text-shadow:0 2px 12px #000}.brand span{color:var(--accent)}
-.top-actions{display:flex;gap:8px}.btn{border:1px solid #ffffff35;background:#17171dcc;color:white;padding:9px 12px;border-radius:10px;font-weight:650;cursor:pointer;backdrop-filter:blur(10px)}.btn.primary{background:var(--accent);color:#1b1023;border-color:var(--accent)}
-#feed{height:100dvh;width:100%;overflow-y:auto;scroll-snap-type:y mandatory;scroll-behavior:smooth;overscroll-behavior-y:contain}
-.reel{height:100dvh;min-height:100dvh;width:100%;position:relative;scroll-snap-align:start;scroll-snap-stop:always;background:#050505;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.embed-wrap{height:100%;width:min(100%,560px);display:flex;align-items:center;justify-content:center;background:#000}
-.embed-wrap iframe{height:100%;width:100%;border:0;background:#000}
-.shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,#000c 0%,transparent 38%,#0005 100%)}
-.reel-info{position:absolute;z-index:2;left:max(18px,calc((100vw - 520px)/2));right:82px;bottom:max(30px,env(safe-area-inset-bottom));text-shadow:0 2px 12px #000}
-.creator{font-weight:800;font-size:16px;margin-bottom:7px}.caption{font-size:14px;line-height:1.45;max-width:520px;overflow-wrap:anywhere}.reel-number{font-size:11px;color:#ddd;margin-top:10px}
-.reel-actions{position:absolute;z-index:3;right:max(14px,calc((100vw - 560px)/2 - 65px));bottom:110px;display:flex;flex-direction:column;gap:12px}
-.round{width:48px;height:48px;border-radius:50%;border:1px solid #ffffff55;background:#171717bb;color:#fff;font-size:20px;display:grid;place-items:center;cursor:pointer;text-decoration:none;backdrop-filter:blur(8px)}
-.navhint{position:fixed;z-index:4;right:14px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:9px}
-.navhint button{width:36px;height:36px;border-radius:50%;background:#171717aa;border:1px solid #ffffff35;color:white;cursor:pointer}
-.empty{height:100dvh;display:grid;place-items:center;padding:30px;text-align:center;color:var(--muted)}.empty h1{color:#fff}
-#admin{position:fixed;z-index:50;inset:0;background:#08080bf2;backdrop-filter:blur(18px);display:none;overflow:auto;padding:24px}
-.admin-card{width:min(620px,100%);margin:50px auto;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px}
-.admin-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.admin-card h2{margin:0 0 8px}.muted{color:var(--muted);font-size:13px;line-height:1.5}
-label{display:block;margin:14px 0 6px;font-size:13px;color:#ddd}input,textarea{width:100%;padding:12px;border-radius:10px;border:1px solid #393943;background:#0d0d12;color:white;font:inherit}textarea{min-height:75px;resize:vertical}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.row>*{flex:1}.status{font-size:13px;color:#d8b4fe;margin-top:12px;min-height:20px}.admin-list{margin-top:22px;border-top:1px solid var(--line);padding-top:15px}.item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px}.item span{overflow-wrap:anywhere}.danger{background:#7f1d1d}.hidden{display:none!important}
-@media(min-width:700px){.reel{background:radial-gradient(ellipse at center,#202027 0,#08080b 70%)}.embed-wrap{height:calc(100% - 34px);max-height:940px;width:min(480px,calc(100vw - 40px));border-radius:16px;overflow:hidden;box-shadow:0 15px 80px #000}.embed-wrap iframe{height:100%}.shade{left:calc(50% - 240px);right:calc(50% - 240px);border-radius:16px}.reel-info{left:calc(50% - 220px);right:calc(50% - 150px);bottom:55px}.reel-actions{right:calc(50% - 300px);bottom:120px}}
-@media(prefers-reduced-motion:reduce){#feed{scroll-behavior:auto}}
-</style>
-</head>
-<body>
-<header class="topbar">
-  <div class="brand">REEL<span>VAULT</span></div>
-  <div class="top-actions"><button class="btn" id="adminOpen">Admin</button></div>
-</header>
-<main id="feed" aria-label="Vertical Reels feed">
-  <div class="empty"><div><h1>REELVAULT</h1><p>Connect Supabase and add your first Reel in the Admin panel.</p></div></div>
-</main>
-<div class="navhint" aria-label="Feed navigation">
-  <button id="prev" title="Previous Reel" aria-label="Previous Reel">↑</button>
-  <button id="next" title="Next Reel" aria-label="Next Reel">↓</button>
-</div>
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+        <meta name="theme-color" content="#09090d">
+        <meta name="description" content="A personal library for Instagram Reels worth keeping.">
+        <title>ReelVault — Reels worth keeping</title>
+        <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+        <style>
+            :root {
+                color-scheme: dark;
+                --bg: #09090d;
+                --panel: #15151d;
+                --panel2: #1c1c26;
+                --line: #30303b;
+                --muted: #a1a1aa;
+                --accent: #c084fc;
+                --danger: #ef4444;
+                --top: 68px
+            }
 
-<section id="admin" aria-modal="true" role="dialog">
-  <div class="admin-card">
-    <div class="admin-head"><h2>Manage ReelVault</h2><button class="btn" id="adminClose">Close</button></div>
-    <p class="muted">Sign in with the admin user you created in Supabase. Public visitors can watch the feed; only the admin account can change it.</p>
-    <div id="configWarning" class="status hidden">Add your Supabase project URL and anon/publishable key in the CONFIG section of index.html first.</div>
-    <div id="loginArea">
-      <label for="email">Admin email</label><input id="email" type="email" autocomplete="username" placeholder="you@example.com">
-      <label for="password">Password</label><input id="password" type="password" autocomplete="current-password" placeholder="Your Supabase Auth password">
-      <div class="row"><button class="btn primary" id="login">Sign in</button><button class="btn" id="logout" disabled>Sign out</button></div>
-    </div>
-    <div id="editor" class="hidden">
-      <label for="reelUrl">Instagram Reel URL</label><input id="reelUrl" placeholder="https://www.instagram.com/reel/SHORTCODE/">
-      <label for="creator">Creator username (optional)</label><input id="creator" placeholder="@creator">
-      <label for="captionInput">Caption / note (optional)</label><textarea id="captionInput" placeholder="Why you saved this Reel…"></textarea>
-      <div class="row"><button class="btn primary" id="add">Add Reel to public feed</button></div>
-      <div class="admin-list">
-        <strong>Import Instagram likes JSON</strong>
-        <p class="muted">Choose the specific JSON file from your Instagram data export that contains liked posts. ReelVault will find Instagram Reel/post links and add them to your collection. Existing links are skipped.</p>
-        <label for="likesJson">Instagram JSON file</label><input id="likesJson" type="file" accept=".json,application/json">
-        <div class="row"><button class="btn" id="importJson">Import links from JSON</button></div>
-        <div id="importStatus" class="status" role="status"></div>
-      </div>
-      <div class="admin-list"><strong>Your collection</strong><div id="adminList" class="muted">Loading…</div></div>
-    </div>
-    <div id="status" class="status" role="status"></div>
-  </div>
-</section>
-<script>
-// ==================== CONFIG ====================
-// Supabase Dashboard -> Project Settings -> API.
-// Use the Project URL and anon/publishable key, NEVER the service_role/secret key.
-const SUPABASE_URL = "https://aladermapceilybfhswh.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_Y9_IqA4VRKCQLfNrt77ofw_UUAQAwKU";
-// ================================================
+            * {
+                box-sizing: border-box
+            }
 
-const configured = SUPABASE_URL.includes(".supabase.co") &&
-  !SUPABASE_URL.includes("YOUR-PROJECT") &&
-  !SUPABASE_ANON_KEY.includes("YOUR_SUPABASE");
-const db = configured ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
-const feed = document.getElementById("feed");
-const statusBox = document.getElementById("status");
-let reels = [];
-let activeIndex = 0;
-let observer;
+            html,body {
+                margin: 0;
+                width: 100%;
+                height: 100%;
+                background: var(--bg);
+                color: #fff;
+                font-family: Inter,ui-sans-serif,system-ui,-apple-system,Arial,sans-serif
+            }
 
-function shortcode(url) {
-  try {
-    const u = new URL(url);
-    if (!/(^|\.)instagram\.com$/i.test(u.hostname)) return null;
-    const m = u.pathname.match(/\/(reel|reels|p)\/([A-Za-z0-9_-]+)/i);
-    return m ? { code:m[2], type:m[1].toLowerCase(), url:`https://www.instagram.com/${m[1]}/${m[2]}/` } : null;
-  } catch { return null; }
-}
-function say(message){statusBox.textContent=message;}
-function goTo(index){
-  const cards=[...feed.querySelectorAll(".reel")];
-  if(!cards.length)return;
-  const next=Math.max(0,Math.min(index,cards.length-1));
-  cards[next].scrollIntoView({behavior:"smooth",block:"start"});
-}
-document.getElementById("prev").onclick=()=>goTo(activeIndex-1);
-document.getElementById("next").onclick=()=>goTo(activeIndex+1);
-window.addEventListener("keydown",e=>{
-  if(["ArrowDown","PageDown"].includes(e.key)){e.preventDefault();goTo(activeIndex+1);}
-  if(["ArrowUp","PageUp"].includes(e.key)){e.preventDefault();goTo(activeIndex-1);}
-});
+            body {
+                overflow: hidden
+            }
 
-function render(){
-  feed.innerHTML="";
-  if(!reels.length){
-    feed.innerHTML='<div class="empty"><div><h1>Nothing saved yet</h1><p>Open Admin to sign in and add your first public Reel link.</p></div></div>';
-    return;
-  }
-  reels.forEach((r,i)=>{
-    const parsed=shortcode(r.url)||{code:r.shortcode,type:"reel",url:r.url};
-    const section=document.createElement("section");section.className="reel";
-    section.dataset.index=i;
-    const wrap=document.createElement("div");wrap.className="embed-wrap";
-    const iframe=document.createElement("iframe");
-    iframe.src=`https://www.instagram.com/${parsed.type||"reel"}/${encodeURIComponent(parsed.code)}/embed`;
-    iframe.loading=i<2?"eager":"lazy";
-    iframe.title="Instagram Reel";
-    iframe.allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share";
-    iframe.referrerPolicy="strict-origin-when-cross-origin";
-    wrap.appendChild(iframe);
-    const shade=document.createElement("div");shade.className="shade";
-    const info=document.createElement("div");info.className="reel-info";
-    const creator=document.createElement("div");creator.className="creator";creator.textContent=r.username||"Saved Instagram Reel";
-    const caption=document.createElement("div");caption.className="caption";caption.textContent=r.caption||"";
-    const num=document.createElement("div");num.className="reel-number";num.textContent=`${i+1} / ${reels.length}`;
-    info.append(creator,caption,num);
-    const actions=document.createElement("div");actions.className="reel-actions";
-    const open=document.createElement("a");open.className="round";open.href=parsed.url||r.url;open.target="_blank";open.rel="noopener noreferrer";open.title="Open on Instagram";open.textContent="↗";
-    actions.append(open);
-    section.append(wrap,shade,info,actions);feed.append(section);
-  });
-  if(observer)observer.disconnect();
-  observer=new IntersectionObserver(entries=>{
-    for(const entry of entries){
-      if(entry.isIntersecting && entry.intersectionRatio>.6){
-        activeIndex=Number(entry.target.dataset.index);
-      }
-    }
-  },{root:feed,threshold:[.6,.85]});
-  feed.querySelectorAll(".reel").forEach(card=>observer.observe(card));
-}
+            button,input,textarea,select {
+                font: inherit
+            }
 
-async function loadReels(){
-  if(!db){reels=[];render();return;}
-  const {data,error}=await db.from("reels").select("*").order("created_at",{ascending:false});
-  if(error){console.error(error);say("Could not load Reels: "+error.message);return;}
-  reels=data||[];render();renderAdminList();
-}
-async function checkSession(){
-  if(!db){document.getElementById("configWarning").classList.remove("hidden");return;}
-  const {data}=await db.auth.getSession();
-  const signedIn=!!data.session;
-  document.getElementById("editor").classList.toggle("hidden",!signedIn);
-  document.getElementById("logout").disabled=!signedIn;
-  if(signedIn)renderAdminList();
-}
-document.getElementById("adminOpen").onclick=()=>{
-  document.getElementById("admin").style.display="block";
-  checkSession();
-};
-document.getElementById("adminClose").onclick=()=>document.getElementById("admin").style.display="none";
-document.getElementById("login").onclick=async()=>{
-  if(!db){say("Configure Supabase first.");return;}
-  const email=document.getElementById("email").value.trim();
-  const password=document.getElementById("password").value;
-  const {error}=await db.auth.signInWithPassword({email,password});
-  if(error){say(error.message);return;}
-  say("Signed in.");await checkSession();await loadReels();
-};
-document.getElementById("logout").onclick=async()=>{
-  if(db)await db.auth.signOut();
-  await checkSession();say("Signed out.");
-};
-document.getElementById("add").onclick=async()=>{
-  if(!db)return;
-  const url=document.getElementById("reelUrl").value.trim();
-  const parsed=shortcode(url);
-  if(!parsed){say("Enter a valid Instagram Reel, post, or video URL.");return;}
-  const payload={shortcode:parsed.code,url:parsed.url,username:document.getElementById("creator").value.trim(),caption:document.getElementById("captionInput").value.trim()};
-  const {error}=await db.from("reels").insert(payload);
-  if(error){say(error.message);return;}
-  document.getElementById("reelUrl").value="";
-  document.getElementById("creator").value="";
-  document.getElementById("captionInput").value="";
-  say("Reel added to the public feed.");await loadReels();
-};
-// Importer: recursively scans an Instagram export JSON for Reel/post URLs.
-function collectInstagramLinks(value, found=new Map()){
-  if(typeof value === "string"){
-    const matches = value.match(/https?:\/\/(?:www\.)?instagram\.com\/(?:reel|reels|p)\/[A-Za-z0-9_-]+\/?(?:\?[^\s"'<>]*)?/gi) || [];
-    for(const match of matches){
-      const parsed=shortcode(match);
-      if(parsed) found.set(parsed.code, parsed);
-    }
-  } else if(Array.isArray(value)){
-    value.forEach(item=>collectInstagramLinks(item,found));
-  } else if(value && typeof value === "object"){
-    Object.values(value).forEach(item=>collectInstagramLinks(item,found));
-  }
-  return found;
-}
-document.getElementById("importJson").onclick=async()=>{
-  const file=document.getElementById("likesJson").files[0];
-  const output=document.getElementById("importStatus");
-  if(!db){output.textContent="Connect Supabase first.";return;}
-  const {data:sessionData}=await db.auth.getSession();
-  if(!sessionData.session){output.textContent="Sign in as the admin before importing.";return;}
-  if(!file){output.textContent="Choose your Instagram JSON file first.";return;}
-  try{
-    output.textContent="Reading JSON file…";
-    const parsedJson=JSON.parse(await file.text());
-    const links=[...collectInstagramLinks(parsedJson).values()];
-    if(!links.length){output.textContent="No Instagram Reel or post links were found in this file. Try the JSON file specifically for liked posts.";return;}
-    const rows=links.map(link=>({shortcode:link.code,url:link.url,username:"",caption:""}));
-    let added=0;
-    for(let i=0;i<rows.length;i+=100){
-      const batch=rows.slice(i,i+100);
-      const {data,error}=await db.from("reels").upsert(batch,{onConflict:"shortcode",ignoreDuplicates:true}).select("shortcode");
-      if(error)throw error;
-      added+=(data||[]).length;
-      output.textContent=`Importing… ${Math.min(i+100,rows.length)} of ${rows.length} links checked.`;
-    }
-    output.textContent=`Finished. Found ${rows.length} links; added ${added} new Reels. Existing links were skipped.`;
-    document.getElementById("likesJson").value="";
-    await loadReels();
-  }catch(error){
-    console.error(error);
-    output.textContent="Import failed: "+(error.message||"Could not read this JSON file.");
-  }
-};
+            button {
+                cursor: pointer
+            }
 
-async function removeReel(id){
-  if(!db||!confirm("Remove this Reel from the public feed?"))return;
-  const {error}=await db.from("reels").delete().eq("id",id);
-  if(error){say(error.message);return;}
-  say("Reel removed.");await loadReels();
-}
-function renderAdminList(){
-  const list=document.getElementById("adminList");
-  if(!list)return;
-  list.innerHTML="";
-  if(!reels.length){list.textContent="No Reels added yet.";return;}
-  reels.forEach(r=>{
-    const item=document.createElement("div");item.className="item";
-    const label=document.createElement("span");label.textContent=(r.username||"Reel")+" — "+(r.caption||r.shortcode);
-    const del=document.createElement("button");del.className="btn danger";del.textContent="Remove";del.onclick=()=>removeReel(r.id);
-    item.append(label,del);list.append(item);
-  });
-}
-if(db){
-  db.auth.onAuthStateChange(()=>checkSession());
-  loadReels();
-}else{
-  render();
-}
-</script>
-</body>
+            button:disabled {
+                opacity: .5;
+                cursor: not-allowed
+            }
+
+            .hidden {
+                display: none!important
+            }
+
+            .muted {
+                color: var(--muted);
+                font-size: 13px;
+                line-height: 1.5
+            }
+
+            .topbar {
+                position: fixed;
+                z-index: 20;
+                top: 0;
+                left: 0;
+                right: 0;
+                min-height: var(--top);
+                padding: 10px 18px;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+                background: linear-gradient(#09090df2,#09090d00);
+                pointer-events: none
+            }
+
+            .topbar>* {
+                pointer-events: auto
+            }
+
+            .brand {
+                font-weight: 950;
+                font-size: 20px;
+                letter-spacing: -.8px;
+                white-space: nowrap;
+                text-shadow: 0 2px 12px #000
+            }
+
+            .brand span {
+                color: var(--accent)
+            }
+
+            .top-actions {
+                display: flex;
+                gap: 8px;
+                align-items: center
+            }
+
+            .btn {
+                border: 1px solid #ffffff35;
+                background: #1b1b25e8;
+                color: white;
+                padding: 9px 12px;
+                border-radius: 10px;
+                font-weight: 650;
+                cursor: pointer;
+                backdrop-filter: blur(10px)
+            }
+
+            .btn:hover,.round:hover {
+                border-color: #c084fc
+            }
+
+            .btn.primary {
+                background: var(--accent);
+                color: #1b1023;
+                border-color: var(--accent)
+            }
+
+            .btn.danger {
+                background: #7f1d1d;
+                border-color: #991b1b
+            }
+
+            .btn.small {
+                padding: 6px 9px;
+                font-size: 12px
+            }
+
+            #feed {
+                height: 100dvh;
+                width: 100%;
+                overflow-y: auto;
+                scroll-snap-type: y mandatory;
+                scroll-behavior: smooth;
+                overscroll-behavior-y: contain;
+                scrollbar-width: none
+            }
+
+            #feed::-webkit-scrollbar {
+                display: none
+            }
+
+            .reel {
+                height: 100dvh;
+                min-height: 100dvh;
+                width: 100%;
+                position: relative;
+                scroll-snap-align: start;
+                scroll-snap-stop:always;background: #050507;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                overflow: hidden
+            }
+
+            .embed-wrap {
+                height: 100%;
+                width: min(100%,560px);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                background: #000;
+                position: relative
+            }
+
+            .embed-wrap iframe {
+                height: 100%;
+                width: 100%;
+                border: 0;
+                background: #000
+            }
+
+            .embed-placeholder {
+                position: absolute;
+                inset: 0;
+                display: grid;
+                place-items: center;
+                color: #aaa;
+                font-size: 13px;
+                background: radial-gradient(ellipse,#191923,#050507);
+                text-align: center;
+                padding: 24px
+            }
+
+            .shade {
+                position: absolute;
+                inset: 0;
+                pointer-events: none;
+                background: linear-gradient(0deg,#000d 0%,transparent 42%,#0005 100%)
+            }
+
+            .reel-info {
+                position: absolute;
+                z-index: 2;
+                left: max(18px,calc((100vw - 520px)/2));
+                right: 82px;
+                bottom: max(28px,env(safe-area-inset-bottom));
+                text-shadow: 0 2px 12px #000;
+                pointer-events: none
+            }
+
+            .creator {
+                font-weight: 800;
+                font-size: 16px;
+                margin-bottom: 7px
+            }
+
+            .caption {
+                font-size: 14px;
+                line-height: 1.45;
+                max-width: 520px;
+                overflow-wrap: anywhere;
+                white-space: pre-wrap
+            }
+
+            .reel-meta {
+                font-size: 11px;
+                color: #ddd;
+                margin-top: 9px
+            }
+
+            .reel-actions {
+                position: absolute;
+                z-index: 3;
+                right: max(14px,calc((100vw - 560px)/2 - 65px));
+                bottom: 112px;
+                display: flex;
+                flex-direction: column;
+                gap: 12px
+            }
+
+            .round {
+                width: 46px;
+                height: 46px;
+                border-radius: 50%;
+                border: 1px solid #ffffff55;
+                background: #171717c9;
+                color: #fff;
+                font-size: 19px;
+                display: grid;
+                place-items: center;
+                text-decoration: none;
+                backdrop-filter: blur(8px)
+            }
+
+            .round.active {
+                color: #f0abfc;
+                border-color: #c084fc
+            }
+
+            .empty {
+                height: 100dvh;
+                display: grid;
+                place-items: center;
+                padding: 30px;
+                text-align: center;
+                color: var(--muted)
+            }
+
+            .empty h1 {
+                color: #fff
+            }
+
+            .toast {
+                position: fixed;
+                z-index: 100;
+                left: 50%;
+                bottom: 24px;
+                transform: translateX(-50%);
+                background: #20202a;
+                border: 1px solid #444451;
+                border-radius: 12px;
+                padding: 11px 15px;
+                max-width: min(90vw,560px);
+                font-size: 13px;
+                box-shadow: 0 10px 40px #0008
+            }
+
+            .modal {
+                position: fixed;
+                z-index: 50;
+                inset: 0;
+                background: #08080bf2;
+                backdrop-filter: blur(18px);
+                display: none;
+                overflow: auto;
+                padding: 20px
+            }
+
+            .modal.open {
+                display: block
+            }
+
+            .admin-card {
+                width: min(900px,100%);
+                margin: 35px auto;
+                background: var(--panel);
+                border: 1px solid var(--line);
+                border-radius: 18px;
+                padding: 20px
+            }
+
+            .admin-head {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                gap: 12px
+            }
+
+            .admin-card h2 {
+                margin: 0 0 8px
+            }
+
+            .admin-tabs {
+                display: flex;
+                gap: 7px;
+                flex-wrap: wrap;
+                margin: 18px 0
+            }
+
+            .tab {
+                background: #20202a;
+                border: 1px solid var(--line);
+                padding: 8px 12px;
+                border-radius: 9px;
+                color: #ddd
+            }
+
+            .tab.active {
+                background: #3b2450;
+                border-color: var(--accent);
+                color: white
+            }
+
+            .panel {
+                border-top: 1px solid var(--line);
+                padding-top: 16px
+            }
+
+            .field-grid {
+                display: grid;
+                grid-template-columns: repeat(2,minmax(0,1fr));
+                gap: 0 12px
+            }
+
+            label {
+                display: block;
+                margin: 13px 0 6px;
+                font-size: 13px;
+                color: #ddd
+            }
+
+            input,textarea,select {
+                width: 100%;
+                padding: 11px;
+                border-radius: 10px;
+                border: 1px solid #393943;
+                background: #0d0d12;
+                color: white
+            }
+
+            textarea {
+                min-height: 75px;
+                resize: vertical
+            }
+
+            .row {
+                display: flex;
+                gap: 9px;
+                flex-wrap: wrap;
+                margin-top: 13px
+            }
+
+            .row>* {
+                flex: 1
+            }
+
+            .status {
+                font-size: 13px;
+                color: #d8b4fe;
+                margin-top: 11px;
+                min-height: 19px;
+                white-space: pre-wrap
+            }
+
+            .admin-list {
+                margin-top: 20px;
+                border-top: 1px solid var(--line);
+                padding-top: 15px
+            }
+
+            .admin-tools {
+                display: flex;
+                gap: 8px;
+                align-items: center;
+                flex-wrap: wrap;
+                margin: 12px 0
+            }
+
+            .item {
+                display: grid;
+                grid-template-columns: auto minmax(0,1fr) auto;
+                align-items: center;
+                gap: 10px;
+                padding: 11px 0;
+                border-bottom: 1px solid var(--line);
+                font-size: 13px
+            }
+
+            .item-title {
+                overflow-wrap: anywhere
+            }
+
+            .item-actions {
+                display: flex;
+                gap: 6px;
+                flex-wrap: wrap
+            }
+
+            .pill {
+                display: inline-block;
+                padding: 3px 7px;
+                border-radius: 99px;
+                background: #292333;
+                color: #e9d5ff;
+                font-size: 11px;
+                margin-left: 5px
+            }
+
+            .progress {
+                height: 7px;
+                background: #292933;
+                border-radius: 20px;
+                overflow: hidden;
+                margin-top: 10px
+            }
+
+            .progress>div {
+                height: 100%;
+                width: 0;
+                background: var(--accent);
+                transition: width .15s
+            }
+
+            .preview-list {
+                max-height: 230px;
+                overflow: auto;
+                border: 1px solid var(--line);
+                border-radius: 10px;
+                padding: 9px;
+                margin-top: 10px
+            }
+
+            .preview-row {
+                padding: 7px;
+                border-bottom: 1px solid #292933;
+                font-size: 12px;
+                overflow-wrap: anywhere
+            }
+
+            .preview-row:last-child {
+                border: 0
+            }
+
+            .stat-grid {
+                display: grid;
+                grid-template-columns: repeat(3,minmax(0,1fr));
+                gap: 10px;
+                margin: 15px 0
+            }
+
+            .stat {
+                background: var(--panel2);
+                border: 1px solid var(--line);
+                padding: 12px;
+                border-radius: 12px
+            }
+
+            .stat strong {
+                display: block;
+                font-size: 22px
+            }
+
+            .stat span {
+                font-size: 11px;
+                color: var(--muted)
+            }
+
+            .connection {
+                font-size: 11px;
+                color: #d4d4d8
+            }
+
+            .connection:before {
+                content: '';
+                display: inline-block;
+                width: 7px;
+                height: 7px;
+                border-radius: 50%;
+                background: #22c55e;
+                margin-right: 6px
+            }
+
+            .connection.offline:before {
+                background: #ef4444
+            }
+
+            .checkbox-line {
+                display: flex;
+                gap: 8px;
+                align-items: center;
+                margin-top: 12px;
+                font-size: 13px
+            }
+
+            .checkbox-line input {
+                width: auto
+            }
+
+            .sr-only {
+                position: absolute;
+                width: 1px;
+                height: 1px;
+                padding: 0;
+                margin: -1px;
+                overflow: hidden;
+                clip: rect(0,0,0,0);
+                white-space: nowrap;
+                border: 0
+            }
+
+            @media(min-width: 700px) {
+                .reel {
+                    background:radial-gradient(ellipse at center,#202027 0,#08080b 70%)
+                }
+
+                .embed-wrap {
+                    height: calc(100% - 34px);
+                    max-height: 940px;
+                    width: min(480px,calc(100vw - 40px));
+                    border-radius: 16px;
+                    overflow: hidden;
+                    box-shadow: 0 15px 80px #000
+                }
+
+                .shade {
+                    left: calc(50% - 240px);
+                    right: calc(50% - 240px);
+                    border-radius: 16px
+                }
+
+                .reel-info {
+                    left: calc(50% - 220px);
+                    right: calc(50% - 150px);
+                    bottom: 55px
+                }
+
+                .reel-actions {
+                    right: calc(50% - 300px);
+                    bottom: 120px
+                }
+            }
+
+            @media(max-width: 600px) {
+                .topbar {
+                    padding-inline:12px
+                }
+
+                .brand {
+                    font-size: 18px
+                }
+
+                field-grid {
+                    grid-template-columns: 1fr
+                }
+
+                .admin-card {
+                    padding: 15px;
+                    margin: 8px auto
+                }
+
+                .item {
+                    grid-template-columns: auto minmax(0,1fr)
+                }
+
+                .item-actions {
+                    grid-column: 2
+                }
+
+                .stat-grid {
+                    grid-template-columns: repeat(3,1fr)
+                }
+
+                .navhint {
+                    right: 7px
+                }
+
+                .round {
+                    width: 42px;
+                    height: 42px
+                }
+            }
+
+            @media(prefers-reduced-motion:reduce) {
+                #feed {
+                    scroll-behavior: auto
+                }
+
+                * {
+                    transition: none!important
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <header class="topbar">
+            <div class="brand">
+                REEL<span>VAULT</span>
+            </div>
+            <div class="top-actions">
+                <span id="connection" class="connection">Connecting</span>
+                <button class="btn" id="adminOpen">Admin</button>
+            </div>
+        </header>
+        <main id="feed" aria-label="Vertical Reels feed">
+            <div class="empty">
+                <div>
+                    <h1>REELVAULT</h1>
+                    <p>Your saved Reels will appear here.</p>
+                </div>
+            </div>
+        </main>
+        <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+        <section id="admin" class="modal" aria-modal="true" role="dialog" aria-labelledby="adminTitle">
+            <div class="admin-card">
+                <div class="admin-head">
+                    <div>
+                        <h2 id="adminTitle">Manage ReelVault</h2>
+                        <p class="muted">Your personal Reel library and import tools.</p>
+                    </div>
+                    <button class="btn" id="adminClose">Close</button>
+                </div>
+                <div id="configWarning" class="status hidden">Supabase is not configured. Check the CONFIG section in index.html.</div>
+                <div id="loginArea">
+                    <div class="field-grid">
+                        <div>
+                            <label for="email">Admin email</label>
+                            <input id="email" type="email" autocomplete="username" placeholder="you@example.com">
+                        </div>
+                        <div>
+                            <label for="password">Password</label>
+                            <input id="password" type="password" autocomplete="current-password" placeholder="Supabase Auth password">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <button class="btn primary" id="login">Sign in</button>
+                        <button class="btn" id="logout" disabled>Sign out</button>
+                    </div>
+                    <p class="muted">Only the configured admin user can change the collection. Database policies enforce this even if someone bypasses the interface.</p>
+                </div>
+                <div id="editor" class="hidden">
+                    <div class="stat-grid">
+                        <div class="stat">
+                            <strong id="statTotal">0</strong>
+                            <span>Total Reels</span>
+                        </div>
+                    </div>
+                    <div class="admin-tabs">
+                        <button class="tab active" data-tab="manage">Manage</button>
+                        <button class="tab" data-tab="import">Import</button>
+                        <button class="tab" data-tab="backup">Backup</button>
+                    </div>
+                    <div id="tab-manage" class="panel">
+                        <h3 id="formTitle">Add a Reel</h3>
+                        <input type="hidden" id="editingId">
+                        <div class="field-grid">
+                            <div>
+                                <label for="reelUrl">Instagram Reel / post URL</label>
+                                <input id="reelUrl" type="url" placeholder="https://www.instagram.com/reel/SHORTCODE/">
+                            </div>
+                            <div>
+                                <label for="creator">Creator username</label>
+                                <input id="creator" placeholder="@creator">
+                            </div>
+                            <div>
+                                <label for="captionInput">Caption / personal note</label>
+                                <textarea id="captionInput" placeholder="Why you saved this Reel…"></textarea>
+                            </div>
+                        </div>
+                        <label class="checkbox-line">
+                            <input id="publishedInput" type="checkbox" checked>Show in public feed
+                        </label>
+                        <div class="row">
+                            <button class="btn primary" id="saveReel">Add Reel</button>
+                            <button class="btn" id="cancelEdit">Clear form</button>
+                        </div>
+                        <div id="manageStatus" class="status" role="status"></div>
+                        <div class="admin-list">
+                            <strong>Your collection</strong>
+                            <div class="admin-tools">
+                                <button class="btn small" id="selectAll">Select all</button>
+                                <button class="btn small danger" id="bulkDelete">Delete selected</button>
+                            </div>
+                            <div id="adminList" class="muted">Loading…</div>
+                        </div>
+                    </div>
+                    <div id="tab-import" class="panel hidden">
+                        <h3>Import Instagram data</h3>
+                        <p class="muted">Choose one or more JSON files from your Instagram information download. The importer scans for Reel, post, and video URLs, removes duplicates, and lets you preview before adding.</p>
+                        <label for="likesJson">Instagram JSON files</label>
+                        <input id="likesJson" type="file" accept=".json,application/json" multiple>
+                        <div class="row">
+                            <button class="btn" id="previewImport">Scan and preview</button>
+                            <button class="btn primary" id="runImport" disabled>Import previewed links</button>
+                        </div>
+                        <div id="importProgress" class="progress hidden">
+                            <div id="importProgressBar"></div>
+                        </div>
+                        <div id="importStatus" class="status" role="status"></div>
+                        <div id="importPreview" class="preview-list hidden"></div>
+                        <div class="muted" id="importHistory"></div>
+                    </div>
+                    <div id="tab-backup" class="panel hidden">
+                        <h3>Backup and export</h3>
+                        <p class="muted">Download a copy of your collection as JSON. This export includes captions, categories, favorites, notes, and visibility settings.</p>
+                        <div class="row">
+                            <button class="btn primary" id="exportJson">Export collection JSON</button>
+                            <button class="btn" id="refreshFeed">Refresh collection</button>
+                        </div>
+                        <div class="admin-list">
+                            <strong>Import history</strong>
+                            <div id="historyList" class="muted">No imports recorded in this browser yet.</div>
+                        </div>
+                    </div>
+                </div>
+                <div id="status" class="status" role="status"></div>
+            </div>
+        </section>
+        <script>
+            // ==================== CONFIG ====================
+            // The publishable/anon key is designed for browser use. NEVER use a service_role/secret key here.
+            const SUPABASE_URL = "https://aladermapceilybfhswh.supabase.co";
+            const SUPABASE_ANON_KEY = "sb_publishable_Y9_IqA4VRKCQLfNrt77ofw_UUAQAwKU";
+            // Replace this with your Supabase Auth user's UUID. It is an identifier, not a secret.
+            // The SQL setup file uses the same UUID in its RLS policies.
+            const ADMIN_USER_ID = "REPLACE_WITH_YOUR_ADMIN_AUTH_USER_UUID";
+            // ================================================
+
+            const configured = /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(SUPABASE_URL) && SUPABASE_ANON_KEY && !SUPABASE_ANON_KEY.includes("YOUR_");
+            const db = configured && window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+                auth: {
+                    persistSession: true,
+                    autoRefreshToken: true,
+                    detectSessionInUrl: true
+                }
+            }) : null;
+            const $ = id => document.getElementById(id);
+            const feed = $('feed');
+            let allReels = []
+              , visibleReels = []
+              , activeIndex = 0
+              , observer = null
+              , renderToken = 0
+              , isAdmin = false
+              , importCandidates = []
+              , selectedIds = new Set()
+              , toastTimer = null;
+            const IMPORT_HISTORY_KEY = 'reelvault-import-history-v1';
+            function toast(message) {
+                const el = $('toast');
+                el.textContent = message;
+                el.classList.remove('hidden');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout( () => el.classList.add('hidden'), 3600)
+            }
+            function status(id, message) {
+                $(id).textContent = message
+            }
+            function setConnection(ok, label) {
+                $('connection').textContent = label;
+                $('connection').classList.toggle('offline', !ok)
+            }
+            function escapeText(v) {
+                return String(v ?? '')
+            }
+            function shortcode(raw) {
+                try {
+                    const u = new URL(raw);
+                    if (!/(^|\.)instagram\.com$/i.test(u.hostname))
+                        return null;
+                    const m = u.pathname.match(/^\/(reel|reels|p|tv)\/([A-Za-z0-9_-]+)\/?$/i);
+                    return m ? {
+                        code: m[2],
+                        type: m[1].toLowerCase() === 'reels' ? 'reel' : m[1].toLowerCase(),
+                        url: `https://www.instagram.com/${m[1]}/${m[2]}/`
+                    } : null
+                } catch {
+                    return null
+                }
+            }
+            function normalizeReel(r) {
+                return {
+                    ...r,
+                    username: r.username || '',
+                    caption: r.caption || '',
+                    notes: r.notes || '',
+                    published: r.published !== false
+                }
+            }
+            function currentSessionUser(session) {
+                return session?.user || null
+            }
+            function verifyAdmin(session) {
+                const id = currentSessionUser(session)?.id;
+                return !!id && ADMIN_USER_ID !== 'REPLACE_WITH_YOUR_ADMIN_AUTH_USER_UUID' && id.toLowerCase() === ADMIN_USER_ID.toLowerCase()
+            }
+            window.addEventListener('keydown', e => {
+                if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName))
+                    return;
+                if (e.key === 'Escape')
+                    closeAdmin();
+            }
+            );
+            function makeEmbed(reel, index, token) {
+                const parsed = shortcode(reel.url) || {
+                    code: reel.shortcode,
+                    type: 'reel',
+                    url: reel.url
+                };
+                const section = document.createElement('section');
+                section.className = 'reel';
+                section.dataset.index = index;
+                section.dataset.id = reel.id;
+                const wrap = document.createElement('div');
+                wrap.className = 'embed-wrap';
+                const placeholder = document.createElement('div');
+                placeholder.className = 'embed-placeholder';
+                placeholder.textContent = 'Ready to load';
+                wrap.append(placeholder);
+                const shade = document.createElement('div');
+                shade.className = 'shade';
+                const info = document.createElement('div');
+                info.className = 'reel-info';
+                const creator = document.createElement('div');
+                creator.className = 'creator';
+                creator.textContent = reel.username ? '@' + reel.username : 'Saved Instagram Reel';
+                const caption = document.createElement('div');
+                caption.className = 'caption';
+                caption.textContent = reel.caption || reel.notes || '';
+                const meta = document.createElement('div');
+                meta.className = 'reel-meta';
+                meta.textContent = `${index + 1} / ${visibleReels.length}`;
+                info.append(creator, caption, meta);
+                const actions = document.createElement('div');
+                actions.className = 'reel-actions';
+                const open = document.createElement('a');
+                open.className = 'round';
+                open.href = parsed.url || reel.url;
+                open.target = '_blank';
+                open.rel = 'noopener noreferrer';
+                open.title = 'Open on Instagram';
+                open.setAttribute('aria-label', 'Open on Instagram');
+                open.textContent = '↗';
+                actions.append(open);
+                section.append(wrap, shade, info, actions);
+                section._wrap = wrap;
+                section._placeholder = placeholder;
+                section._iframe = null;
+                section._loadFrame = () => {
+                    if (token !== renderToken || section._iframe || !parsed.code)
+                        return;
+                    const frame = document.createElement('iframe');
+                    frame.title = 'Instagram Reel';
+                    frame.loading = 'eager';
+                    frame.allow = 'autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share';
+                    frame.referrerPolicy = 'strict-origin-when-cross-origin';
+                    frame.allowFullscreen = true;
+                    frame.src = `https://www.instagram.com/${parsed.type || 'reel'}/${encodeURIComponent(parsed.code)}/embed/`;
+                    section._placeholder?.remove();
+                    section._wrap.append(frame);
+                    section._iframe = frame;
+                }
+                ;
+                section._unloadFrame = () => {
+                    if (!section._iframe)
+                        return;
+                    section._iframe.src = 'about:blank';
+                    section._iframe.remove();
+                    section._iframe = null;
+                    const ph = document.createElement('div');
+                    ph.className = 'embed-placeholder';
+                    ph.textContent = 'Ready to load';
+                    section._wrap.replaceChildren(ph);
+                    section._placeholder = ph;
+                }
+                ;
+                return section;
+            }
+            function updateFrameWindow() {
+                const cards = feed.querySelectorAll('.reel');
+                cards.forEach(card => {
+                    const index = Number(card.dataset.index);
+                    // Keep the current Reel and the next five ready; retain one previous Reel for quick back-scrolling.
+                    if (index >= activeIndex - 1 && index <= activeIndex + 5)
+                        card._loadFrame?.();
+                    else
+                        card._unloadFrame?.();
+                }
+                );
+            }
+            function renderFeed() {
+                renderToken++;
+                const token = renderToken;
+                if (observer)
+                    observer.disconnect();
+                feed.replaceChildren();
+                activeIndex = 0;
+                if (!visibleReels.length) {
+                    const empty = document.createElement('div');
+                    empty.className = 'empty';
+                    const inner = document.createElement('div');
+                    const h = document.createElement('h1');
+                    h.textContent = 'Nothing saved yet';
+                    const p = document.createElement('p');
+                    p.textContent = 'Open Admin to add or import your Reels.';
+                    inner.append(h, p);
+                    empty.append(inner);
+                    feed.append(empty);
+                    return;
+                }
+                const fragment = document.createDocumentFragment();
+                visibleReels.forEach( (r, i) => fragment.append(makeEmbed(r, i, token)));
+                feed.append(fragment);
+                observer = new IntersectionObserver(entries => {
+                    let changed = false;
+                    for (const entry of entries) {
+                        if (entry.isIntersecting && entry.intersectionRatio >= .55) {
+                            const next = Number(entry.target.dataset.index);
+                            if (next !== activeIndex) {
+                                activeIndex = next;
+                                changed = true;
+                            }
+                        }
+                    }
+                    updateFrameWindow();
+                }
+                ,{
+                    root: feed,
+                    threshold: [.55, .8]
+                });
+                feed.querySelectorAll('.reel').forEach(card => observer.observe(card));
+                // Start the first Reel and preload five after it without waiting for a scroll event.
+                updateFrameWindow();
+            }
+            async function loadReels(showToast=false) {
+                if (!db) {
+                    setConnection(false, 'Not configured');
+                    return
+                }
+                setConnection(navigator.onLine, 'Loading');
+                try {
+                    const {data, error} = await db.from('reels').select('id,shortcode,url,username,caption,notes,published,created_at').order('created_at', {
+                        ascending: false
+                    }).range(0, 9999);
+                    if (error)
+                        throw error;
+                    allReels = (data || []).map(normalizeReel);
+                    visibleReels = allReels.filter(r => r.published !== false);
+                    renderFeed();
+                    renderAdminList();
+                    $('statTotal').textContent = allReels.length;
+                    setConnection(true, 'Connected');
+                    if (showToast)
+                        toast('Collection refreshed.')
+                } catch (e) {
+                    console.error(e);
+                    setConnection(false, 'Connection error');
+                    toast('Could not load Reels: ' + e.message)
+                }
+            }
+            async function refreshAuth() {
+                if (!db) {
+                    $('configWarning').classList.remove('hidden');
+                    return
+                }
+                const {data, error} = await db.auth.getSession();
+                if (error) {
+                    status('status', error.message);
+                    return
+                }
+                const session = data.session;
+                isAdmin = verifyAdmin(session);
+                $('loginArea').classList.toggle('hidden', isAdmin);
+                $('editor').classList.toggle('hidden', !isAdmin);
+                $('logout').disabled = !session;
+                if (session && !isAdmin)
+                    status('status', 'This account is signed in but is not the configured admin. Check ADMIN_USER_ID and your database policies.');
+                else
+                    status('status', '');
+                if (isAdmin) {
+                    await loadReels();
+                    renderImportHistory()
+                }
+            }
+            function openAdmin() {
+                $('admin').classList.add('open');
+                $('adminClose').focus();
+                refreshAuth()
+            }
+            ;function closeAdmin() {
+                $('admin').classList.remove('open');
+                $('adminOpen').focus()
+            }
+            ;$('adminOpen').onclick = openAdmin;
+            $('adminClose').onclick = closeAdmin;
+            $('admin').addEventListener('click', e => {
+                if (e.target === $('admin'))
+                    closeAdmin()
+            }
+            );
+            $('login').onclick = async () => {
+                if (!db)
+                    return status('status', 'Configure Supabase first.');
+                const email = $('email').value.trim()
+                  , password = $('password').value;
+                if (!email || !password)
+                    return status('status', 'Enter your email and password.');
+                $('login').disabled = true;
+                const {data, error} = await db.auth.signInWithPassword({
+                    email,
+                    password
+                });
+                $('login').disabled = false;
+                if (error)
+                    return status('status', error.message);
+                if (!verifyAdmin(data.session)) {
+                    await db.auth.signOut();
+                    return status('status', 'That account is not the configured admin account.')
+                }
+                status('status', 'Signed in.');
+                await refreshAuth()
+            }
+            ;
+            $('logout').onclick = async () => {
+                if (db) {
+                    await db.auth.signOut();
+                    isAdmin = false;
+                    await refreshAuth();
+                    status('status', 'Signed out.')
+                }
+            }
+            ;
+            function resetForm() {
+                ['editingId', 'reelUrl', 'creator', 'captionInput'].forEach(id => $(id).value = '');
+                $('publishedInput').checked = true;
+                $('formTitle').textContent = 'Add a Reel';
+                $('saveReel').textContent = 'Add Reel';
+                status('manageStatus', '')
+            }
+            $('cancelEdit').onclick = resetForm;
+            $('saveReel').onclick = async () => {
+                if (!db || !isAdmin)
+                    return toast('Admin access required.');
+                const parsed = shortcode($('reelUrl').value.trim());
+                if (!parsed)
+                    return status('manageStatus', 'Enter a valid Instagram Reel, post, or video URL.');
+                const payload = {
+                    shortcode: parsed.code,
+                    url: parsed.url,
+                    username: $('creator').value.trim().replace(/^@/, '').slice(0, 100),
+                    caption: $('captionInput').value.trim().slice(0, 5000),
+                    published: $('publishedInput').checked
+                };
+                const id = $('editingId').value;
+                const {error} = id ? await db.from('reels').update(payload).eq('id', id) : await db.from('reels').insert(payload);
+                if (error) {
+                    if (error.code === '23505')
+                        return status('manageStatus', 'This Reel is already in your collection.');
+                    return status('manageStatus', error.message)
+                }
+                resetForm();
+                toast(id ? 'Reel updated.' : 'Reel added.');
+                await loadReels()
+            }
+            ;
+            function editReel(id) {
+                const r = allReels.find(x => String(x.id) === String(id));
+                if (!r)
+                    return;
+                $('editingId').value = r.id;
+                $('reelUrl').value = r.url;
+                $('creator').value = r.username;
+                $('captionInput').value = r.caption || r.notes;
+                $('publishedInput').checked = r.published;
+                $('formTitle').textContent = 'Edit Reel';
+                $('saveReel').textContent = 'Save changes';
+                document.querySelector('[data-tab="manage"]').click();
+                $('reelUrl').focus()
+            }
+            async function deleteReel(id) {
+                if (!isAdmin || !confirm('Remove this Reel from your collection?'))
+                    return;
+                const {error} = await db.from('reels').delete().eq('id', id);
+                if (error)
+                    return toast('Delete failed: ' + error.message);
+                selectedIds.delete(String(id));
+                toast('Reel removed.');
+                await loadReels()
+            }
+            function renderAdminList() {
+                const list = $('adminList');
+                if (!list)
+                    return;
+                const rows = allReels;
+                list.replaceChildren();
+                if (!rows.length) {
+                    list.textContent = 'No matching Reels.';
+                    return
+                }
+                rows.forEach(r => {
+                    const item = document.createElement('div');
+                    item.className = 'item';
+                    const check = document.createElement('input');
+                    check.type = 'checkbox';
+                    check.checked = selectedIds.has(String(r.id));
+                    check.setAttribute('aria-label', 'Select ' + (r.shortcode || 'Reel'));
+                    check.onchange = () => check.checked ? selectedIds.add(String(r.id)) : selectedIds.delete(String(r.id));
+                    const title = document.createElement('div');
+                    title.className = 'item-title';
+                    title.textContent = (r.username ? '@' + r.username : 'Reel') + ' — ' + (r.caption || r.shortcode);
+                    const actions = document.createElement('div');
+                    actions.className = 'item-actions';
+                    const edit = document.createElement('button');
+                    edit.className = 'btn small';
+                    edit.textContent = 'Edit';
+                    edit.onclick = () => editReel(r.id);
+                    const del = document.createElement('button');
+                    del.className = 'btn small danger';
+                    del.textContent = 'Delete';
+                    del.onclick = () => deleteReel(r.id);
+                    actions.append(edit, del);
+                    item.append(check, title, actions);
+                    list.append(item)
+                }
+                )
+            }
+            $('selectAll').onclick = () => {
+                allReels.forEach(r => selectedIds.add(String(r.id)));
+                renderAdminList()
+            }
+            ;
+            $('bulkDelete').onclick = async () => {
+                if (!isAdmin || !selectedIds.size)
+                    return toast('Select at least one Reel.');
+                if (!confirm(`Delete ${selectedIds.size} selected Reels? This cannot be undone.`))
+                    return;
+                const ids = [...selectedIds];
+                const {error} = await db.from('reels').delete().in('id', ids);
+                if (error)
+                    return toast('Bulk delete failed: ' + error.message);
+                selectedIds.clear();
+                toast(`Deleted ${ids.length} Reels.`);
+                await loadReels()
+            }
+            ;
+            function collectInstagramLinks(value, found=new Map()) {
+                if (typeof value === 'string') {
+                    const matches = value.match(/https?:\/\/(?:www\.)?(?:instagram\.com|instagr\.am)\/(?:reel|reels|p|tv)\/[A-Za-z0-9_-]+\/?(?:\?[^\s"'<>]*)?/gi) || [];
+                    for (const match of matches) {
+                        const parsed = shortcode(match.replace('instagr.am', 'www.instagram.com'));
+                        if (parsed && !found.has(parsed.code))
+                            found.set(parsed.code, parsed)
+                    }
+                } else if (Array.isArray(value)) {
+                    value.forEach(v => collectInstagramLinks(v, found))
+                } else if (value && typeof value === 'object') {
+                    Object.values(value).forEach(v => collectInstagramLinks(v, found))
+                }
+                return found
+            }
+            $('previewImport').onclick = async () => {
+                if (!isAdmin)
+                    return status('importStatus', 'Sign in as the admin first.');
+                const files = [...$('likesJson').files];
+                if (!files.length)
+                    return status('importStatus', 'Choose one or more JSON files.');
+                try {
+                    const found = new Map();
+                    for (const file of files) {
+                        if (file.size > 50 * 1024 * 1024)
+                            throw new Error(file.name + ' is larger than 50 MB.');
+                        const json = JSON.parse(await file.text());
+                        collectInstagramLinks(json, found)
+                    }
+                    const existing = new Set(allReels.map(r => r.shortcode));
+                    importCandidates = [...found.values()].filter(x => !existing.has(x.code));
+                    const duplicates = found.size - importCandidates.length;
+                    const preview = $('importPreview');
+                    preview.replaceChildren();
+                    [...found.values()].slice(0, 100).forEach(link => {
+                        const row = document.createElement('div');
+                        row.className = 'preview-row';
+                        row.textContent = link.url + (existing.has(link.code) ? ' — already saved' : ' — new');
+                        preview.append(row)
+                    }
+                    );
+                    if (found.size > 100) {
+                        const more = document.createElement('div');
+                        more.className = 'preview-row';
+                        more.textContent = `…and ${found.size - 100} more`;
+                        preview.append(more)
+                    }
+                    preview.classList.remove('hidden');
+                    $('runImport').disabled = !importCandidates.length;
+                    status('importStatus', `Found ${found.size} unique links across ${files.length} file(s). ${importCandidates.length} new; ${duplicates} already in your collection.`)
+                } catch (e) {
+                    console.error(e);
+                    status('importStatus', 'Could not scan JSON: ' + e.message)
+                }
+            }
+            ;
+            $('runImport').onclick = async () => {
+                if (!isAdmin || !importCandidates.length)
+                    return;
+                const rows = importCandidates.map(link => ({
+                    shortcode: link.code,
+                    url: link.url,
+                    username: '',
+                    caption: '',
+                    published: true
+                }));
+                let added = 0;
+                const progress = $('importProgress');
+                progress.classList.remove('hidden');
+                $('runImport').disabled = true;
+                try {
+                    for (let i = 0; i < rows.length; i += 100) {
+                        const batch = rows.slice(i, i + 100);
+                        const {data, error} = await db.from('reels').upsert(batch, {
+                            onConflict: 'shortcode',
+                            ignoreDuplicates: true
+                        }).select('shortcode');
+                        if (error)
+                            throw error;
+                        added += (data || []).length;
+                        $('importProgressBar').style.width = (Math.min(i + 100, rows.length) / rows.length * 100) + '%';
+                        status('importStatus', `Importing… ${Math.min(i + 100, rows.length)} / ${rows.length}. Added ${added}.`)
+                    }
+                    const history = readHistory();
+                    history.unshift({
+                        date: new Date().toISOString(),
+                        found: rows.length,
+                        added,
+                        files: [...$('likesJson').files].map(f => f.name)
+                    });
+                    localStorage.setItem(IMPORT_HISTORY_KEY, JSON.stringify(history.slice(0, 30)));
+                    status('importStatus', `Finished. ${added} new Reels added; existing links skipped.`);
+                    $('likesJson').value = '';
+                    $('importPreview').classList.add('hidden');
+                    importCandidates = [];
+                    await loadReels();
+                    renderImportHistory()
+                } catch (e) {
+                    console.error(e);
+                    status('importStatus', 'Import stopped: ' + e.message + ' You can run the preview/import again; existing shortcodes are deduplicated.')
+                } finally {
+                    $('runImport').disabled = false
+                }
+            }
+            function readHistory() {
+                try {
+                    return JSON.parse(localStorage.getItem(IMPORT_HISTORY_KEY) || '[]')
+                } catch {
+                    return []
+                }
+            }
+            function renderImportHistory() {
+                const history = readHistory();
+                const htmlText = history.length ? history.map(h => `${new Date(h.date).toLocaleString()} — ${h.added} added from ${h.files.length} file(s)`).join('\n') : 'No imports recorded in this browser yet.';
+                $('importHistory').textContent = htmlText;
+                $('historyList').textContent = htmlText
+            }
+            $('exportJson').onclick = () => {
+                if (!isAdmin)
+                    return;
+                const blob = new Blob([JSON.stringify({
+                    exported_at: new Date().toISOString(),
+                    reels: allReels
+                }, null, 2)],{
+                    type: 'application/json'
+                });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'reelvault-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+                a.click();
+                URL.revokeObjectURL(url);
+                toast('Backup exported.')
+            }
+            ;
+            $('refreshFeed').onclick = () => loadReels(true);
+            document.querySelectorAll('.tab').forEach(btn => btn.onclick = () => {
+                document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === btn));
+                ['manage', 'import', 'backup'].forEach(name => $('tab-' + name).classList.toggle('hidden', name !== btn.dataset.tab))
+            }
+            );
+            window.addEventListener('online', () => {
+                setConnection(true, 'Online');
+                if (db)
+                    loadReels()
+            }
+            );
+            window.addEventListener('offline', () => setConnection(false, 'Offline'));
+            if (db) {
+                db.auth.onAuthStateChange( (event, session) => {
+                    if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'TOKEN_REFRESHED') {
+                        isAdmin = verifyAdmin(session);
+                        $('loginArea').classList.toggle('hidden', isAdmin);
+                        $('editor').classList.toggle('hidden', !isAdmin);
+                        if (isAdmin)
+                            loadReels()
+                    }
+                }
+                );
+                loadReels();
+            } else {
+                setConnection(false, 'Not configured');
+                $('configWarning').classList.remove('hidden')
+            }
+        </script>
+    </body>
 </html>
