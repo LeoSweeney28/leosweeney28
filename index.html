@@ -94,6 +94,43 @@
                 background: #000
             }
 
+            .media .ig-embed-host {
+                width: 100%;
+                height: 100%;
+                overflow: auto;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                background: #000
+            }
+
+            .media .ig-embed-host blockquote.instagram-media {
+                background: #fff!important;
+                border: 0!important;
+                border-radius: 0!important;
+                margin: 0 auto!important;
+                max-width: 540px!important;
+                min-width: 0!important;
+                width: 100%!important
+            }
+
+            .media .ig-embed-host iframe {
+                max-width: 100%!important
+            }
+
+            .media .embed-note {
+                position: absolute;
+                z-index: 2;
+                left: 12px;
+                right: 12px;
+                bottom: 12px;
+                text-align: center;
+                color: #ddd;
+                font-size: 11px;
+                text-shadow: 0 1px 6px #000;
+                pointer-events: none
+            }
+
             .media-placeholder {
                 position: absolute;
                 inset: 0;
@@ -548,7 +585,7 @@
                 <div class="head">
                     <div>
                         <h2 id="adminTitle">Manage ReelVault</h2>
-                        <p class="muted">Add direct video files. Instagram links are kept only as references; they are never embedded.</p>
+                        <p class="muted">Paste an Instagram Reel URL to show its official embed, or add a direct MP4/WebM URL for a fully custom player.</p>
                     </div>
                     <button class="btn" id="adminClose">Close</button>
                 </div>
@@ -566,11 +603,11 @@
                 <div id="editor" class="hidden">
                     <h3 id="formTitle">Add a Reel</h3>
                     <input id="editingId" type="hidden">
-                    <label for="reelUrl">Original Instagram URL (optional)</label>
+                    <label for="reelUrl">Instagram Reel URL (used for official embed)</label>
                     <input id="reelUrl" placeholder="https://www.instagram.com/reel/SHORTCODE/">
-                    <label for="videoUrl">Direct video URL (MP4 / WebM — required for playback)</label>
+                    <label for="videoUrl">Direct video URL (optional; MP4 / WebM)</label>
                     <input id="videoUrl" type="url" placeholder="https://…/your-video.mp4">
-                    <p class="muted">Only direct MP4/WebM URLs play here. Instagram post links do not contain a playable video file, so no Instagram embed will be shown.</p>
+                    <p class="muted">If a direct video URL is supplied, ReelVault uses its custom player. Otherwise it loads Instagram’s official embed while that Reel is active.</p>
                     <label for="creator">Creator username</label>
                     <input id="creator" placeholder="@creator">
                     <label for="captionInput">Caption</label>
@@ -589,7 +626,7 @@
                     </div>
                     <div class="list">
                         <strong>Import Instagram likes JSON</strong>
-                        <p class="muted">Instagram JSON imports save references only. Add a direct MP4/WebM URL to make each Reel playable.</p>
+                        <p class="muted">Instagram JSON imports save Reel links. Those links are displayed using Instagram’s official embed; direct video URLs are optional.</p>
                         <input id="likesJson" type="file" accept=".json,application/json" multiple>
                         <div class="row">
                             <button class="btn" id="previewImport">Preview import</button>
@@ -700,7 +737,7 @@
                 media.className = 'media';
                 const loading = document.createElement('div');
                 loading.className = 'loading';
-                loading.textContent = r.video_url ? 'Loading video…' : 'Video file needed · add a direct MP4/WebM URL in Admin';
+                loading.textContent = r.video_url ? 'Loading video…' : (shortUrl(r.url) ? 'Loading Instagram Reel…' : 'No playable video or Instagram link');
                 media.append(loading);
                 if (r.video_url) {
                     const video = document.createElement('video');
@@ -729,6 +766,18 @@
                     }
                     );
                     media.append(video);
+                } else if (shortUrl(r.url)) {
+                    const host = document.createElement('div');
+                    host.className = 'ig-embed-host';
+                    host.dataset.permalink = shortUrl(r.url).url;
+                    host.dataset.mounted = 'false';
+                    media.append(host);
+                    const note = document.createElement('div');
+                    note.className = 'embed-note';
+                    note.textContent = 'Official Instagram player · playback is controlled by Instagram';
+                    media.append(note);
+                } else {
+                    loading.textContent = 'No playable video. Add an Instagram Reel URL or direct video URL in Admin.';
                 }
                 const shade = document.createElement('div');
                 shade.className = 'shade';
@@ -763,6 +812,53 @@
                 side.append(heart, comment, sound, share, insta);
                 section.append(media, shade, info, side);
                 return section
+            }
+            function mountInstagramEmbed(card) {
+                const host = card.querySelector('.ig-embed-host');
+                if (!host || host.dataset.mounted === 'true')
+                    return;
+                host.dataset.mounted = 'true';
+                host.replaceChildren();
+                const quote = document.createElement('blockquote');
+                quote.className = 'instagram-media';
+                quote.setAttribute('data-instgrm-permalink', host.dataset.permalink);
+                quote.setAttribute('data-instgrm-version', '14');
+                quote.style.cssText = 'background:#fff;border:0;margin:0 auto;max-width:540px;width:100%;';
+                const link = document.createElement('a');
+                link.href = host.dataset.permalink;
+                link.textContent = 'View this Reel on Instagram';
+                quote.append(link);
+                host.append(quote);
+                const process = () => {
+                    try {
+                        window.instgrm?.Embeds?.process()
+                    } catch (e) {
+                        console.warn('Instagram embed processing failed', e)
+                    }
+                }
+                ;
+                if (window.instgrm?.Embeds) {
+                    process()
+                } else if (!document.querySelector('script[data-instagram-embed]')) {
+                    const script = document.createElement('script');
+                    script.async = true;
+                    script.src = 'https://www.instagram.com/embed.js';
+                    script.dataset.instagramEmbed = 'true';
+                    script.onload = process;
+                    document.body.append(script)
+                } else {
+                    setTimeout(process, 500)
+                }
+                const loading = card.querySelector('.loading');
+                if (loading)
+                    loading.remove();
+            }
+            function unmountInstagramEmbed(card) {
+                const host = card.querySelector('.ig-embed-host');
+                if (!host || host.dataset.mounted !== 'true')
+                    return;
+                host.replaceChildren();
+                host.dataset.mounted = 'false'
             }
             function action(symbol, label, active, fn) {
                 const b = document.createElement('button');
@@ -825,27 +921,34 @@
                 const idx = activeCard ? cards.indexOf(activeCard) : -1;
                 cards.forEach( (card, i) => {
                     const v = card.querySelector('video');
-                    if (!v)
-                        return;
                     const near = idx >= 0 && i >= idx && i <= idx + 5;
-                    if (i === idx) {
-                        if (!v.src && v.dataset.src)
-                            v.src = v.dataset.src;
-                        v.preload = 'auto';
-                        v.muted = true;
-                        v.play().catch( () => toast('Tap the video once if your browser blocks autoplay.'));
-                    } else if (near) {
-                        if (!v.src && v.dataset.src)
-                            v.src = v.dataset.src;
-                        v.preload = 'metadata';
-                        v.pause();
-                    } else {
-                        v.pause();
-                        v.preload = 'none';
-                        if (v.hasAttribute('src')) {
-                            v.removeAttribute('src');
-                            v.load();
+                    if (v) {
+                        if (i === idx) {
+                            if (!v.src && v.dataset.src)
+                                v.src = v.dataset.src;
+                            v.preload = 'auto';
+                            v.muted = true;
+                            v.play().catch( () => toast('Tap the video once if your browser blocks autoplay.'));
+                        } else if (near) {
+                            if (!v.src && v.dataset.src)
+                                v.src = v.dataset.src;
+                            v.preload = 'metadata';
+                            v.pause();
+                        } else {
+                            v.pause();
+                            v.preload = 'none';
+                            if (v.hasAttribute('src')) {
+                                v.removeAttribute('src');
+                                v.load();
+                            }
                         }
+                    }
+                    const hasEmbed = !!card.querySelector('.ig-embed-host');
+                    if (hasEmbed) {
+                        if (i === idx)
+                            mountInstagramEmbed(card);
+                        else
+                            unmountInstagramEmbed(card)
                     }
                 }
                 );
@@ -853,6 +956,13 @@
             function activate(card) {
                 if (!card || activeCard === card)
                     return;
+                const previous = activeCard;
+                if (previous) {
+                    const oldVideo = previous.querySelector('video');
+                    if (oldVideo)
+                        oldVideo.pause();
+                    unmountInstagramEmbed(previous)
+                }
                 activeCard = card;
                 saveSeen(card.dataset.id);
                 syncVideoWindow();
@@ -1109,8 +1219,8 @@
                     return;
                 const parsed = shortUrl($('reelUrl').value.trim());
                 const videoUrl = $('videoUrl').value.trim();
-                if (!videoUrl)
-                    return status('manageStatus', 'A direct MP4/WebM video URL is required for playback. Instagram links alone cannot be played without an embed.');
+                if (!videoUrl && !parsed)
+                    return status('manageStatus', 'Enter an Instagram Reel URL or a direct MP4/WebM video URL.');
                 if (videoUrl && !/^https:\/\//i.test(videoUrl))
                     return status('manageStatus', 'Video URL must start with https://');
                 const payload = {
