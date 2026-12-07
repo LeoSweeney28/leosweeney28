@@ -94,13 +94,6 @@
                 background: #000
             }
 
-            .media iframe {
-                width: 100%;
-                height: 100%;
-                border: 0;
-                background: #000
-            }
-
             .media-placeholder {
                 position: absolute;
                 inset: 0;
@@ -555,7 +548,7 @@
                 <div class="head">
                     <div>
                         <h2 id="adminTitle">Manage ReelVault</h2>
-                        <p class="muted">Add video files or Instagram links. Direct video URLs give the cleanest player.</p>
+                        <p class="muted">Add direct video files. Instagram links are kept only as references; they are never embedded.</p>
                     </div>
                     <button class="btn" id="adminClose">Close</button>
                 </div>
@@ -573,11 +566,11 @@
                 <div id="editor" class="hidden">
                     <h3 id="formTitle">Add a Reel</h3>
                     <input id="editingId" type="hidden">
-                    <label for="reelUrl">Instagram Reel URL</label>
+                    <label for="reelUrl">Original Instagram URL (optional)</label>
                     <input id="reelUrl" placeholder="https://www.instagram.com/reel/SHORTCODE/">
-                    <label for="videoUrl">Direct video URL (MP4 / WebM, optional)</label>
+                    <label for="videoUrl">Direct video URL (MP4 / WebM — required for playback)</label>
                     <input id="videoUrl" type="url" placeholder="https://…/your-video.mp4">
-                    <p class="muted">Use a public Supabase Storage video URL here for a clean, autoplaying player. An Instagram URL alone cannot expose its MP4 file to this website.</p>
+                    <p class="muted">Only direct MP4/WebM URLs play here. Instagram post links do not contain a playable video file, so no Instagram embed will be shown.</p>
                     <label for="creator">Creator username</label>
                     <input id="creator" placeholder="@creator">
                     <label for="captionInput">Caption</label>
@@ -596,7 +589,7 @@
                     </div>
                     <div class="list">
                         <strong>Import Instagram likes JSON</strong>
-                        <p class="muted">Importing a JSON export saves Instagram links, not the underlying video files.</p>
+                        <p class="muted">Instagram JSON imports save references only. Add a direct MP4/WebM URL to make each Reel playable.</p>
                         <input id="likesJson" type="file" accept=".json,application/json" multiple>
                         <div class="row">
                             <button class="btn" id="previewImport">Preview import</button>
@@ -641,7 +634,7 @@
               , observer = null
               , loadingBatch = false
               , exhausted = false
-              , queue = []
+              , scanRounds = 0
               , seen = new Set(readStore(SEEN_KEY, []))
               , liked = new Set(readStore(LIKE_KEY, []))
               , comments = readStore(COMMENT_KEY, {})
@@ -703,17 +696,11 @@
                 const section = document.createElement('section');
                 section.className = 'reel';
                 section.dataset.id = String(r.id);
-                section.dataset.reel = JSON.stringify({
-                    id: r.id,
-                    url: r.url,
-                    shortcode: r.shortcode,
-                    video_url: r.video_url || ''
-                });
                 const media = document.createElement('div');
                 media.className = 'media';
                 const loading = document.createElement('div');
                 loading.className = 'loading';
-                loading.textContent = 'Loading video…';
+                loading.textContent = r.video_url ? 'Loading video…' : 'Video file needed · add a direct MP4/WebM URL in Admin';
                 media.append(loading);
                 if (r.video_url) {
                     const video = document.createElement('video');
@@ -722,31 +709,26 @@
                     video.muted = true;
                     video.loop = true;
                     video.preload = 'none';
+                    video.controls = false;
                     video.setAttribute('webkit-playsinline', '');
                     video.addEventListener('loadeddata', () => loading.remove(), {
                         once: true
                     });
                     video.addEventListener('error', () => {
-                        loading.textContent = 'Video could not load. Use the Instagram link ↗';
+                        loading.textContent = 'Could not play this video. Check the MP4/WebM URL and Storage permissions.';
+                    }
+                    , {
+                        once: true
+                    });
+                    video.addEventListener('click', () => {
+                        if (video.paused)
+                            video.play().catch( () => {}
+                            );
+                        else
+                            video.pause()
                     }
                     );
-                    media.append(video)
-                } else {
-                    const p = shortUrl(r.url) || {
-                        code: r.shortcode,
-                        url: r.url
-                    };
-                    if (p?.code) {
-                        const frame = document.createElement('iframe');
-                        frame.src = `https://www.instagram.com/${p.type || 'reel'}/${encodeURIComponent(p.code)}/embed`;
-                        frame.loading = 'eager';
-                        frame.title = 'Instagram Reel embed';
-                        frame.allow = 'autoplay; encrypted-media; picture-in-picture; web-share';
-                        frame.referrerPolicy = 'strict-origin-when-cross-origin';
-                        media.append(frame);
-                        loading.textContent = 'Instagram embed · playback controls are managed by Instagram'
-                    } else
-                        loading.textContent = 'No playable video URL is saved.'
+                    media.append(video);
                 }
                 const shade = document.createElement('div');
                 shade.className = 'shade';
@@ -761,7 +743,7 @@
                 info.append(creator, caption);
                 const side = document.createElement('div');
                 side.className = 'side';
-                const heart = action(liked.has(String(r.id)) ? '♥' : '♡', liked.has(String(r.id)) ? 'Liked' : 'Like', liked.has(String(r.id)), () => toggleLike(r.id, heart));
+                const heart = action(liked.has(String(r.id)) ? '♥' : '♡', 'Like', liked.has(String(r.id)), () => toggleLike(r.id, heart));
                 const heartCount = document.createElement('small');
                 heartCount.textContent = liked.has(String(r.id)) ? '1' : '0';
                 heart.append(heartCount);
@@ -771,7 +753,13 @@
                 comment.append(commentCount);
                 const sound = action('♫', 'Sound', false, () => toggleSound(section));
                 const share = action('↗', 'Share', false, () => shareReel(r));
-                const insta = action('◎', 'Open', false, () => window.open(r.url, '_blank', 'noopener,noreferrer'));
+                const insta = action('◎', 'Original', false, () => {
+                    if (r.url)
+                        window.open(r.url, '_blank', 'noopener,noreferrer');
+                    else
+                        toast('No original link saved.')
+                }
+                );
                 side.append(heart, comment, sound, share, insta);
                 section.append(media, shade, info, side);
                 return section
@@ -832,69 +820,56 @@
                         toast('Could not share this Reel')
                 }
             }
-            function pauseAllExcept(card) {
-                document.querySelectorAll('#feed video').forEach(v => {
-                    if (!card?.contains(v)) {
+            function syncVideoWindow() {
+                const cards = [...$('feed').querySelectorAll('.reel')];
+                const idx = activeCard ? cards.indexOf(activeCard) : -1;
+                cards.forEach( (card, i) => {
+                    const v = card.querySelector('video');
+                    if (!v)
+                        return;
+                    const near = idx >= 0 && i >= idx && i <= idx + 5;
+                    if (i === idx) {
+                        if (!v.src && v.dataset.src)
+                            v.src = v.dataset.src;
+                        v.preload = 'auto';
+                        v.muted = true;
+                        v.play().catch( () => toast('Tap the video once if your browser blocks autoplay.'));
+                    } else if (near) {
+                        if (!v.src && v.dataset.src)
+                            v.src = v.dataset.src;
+                        v.preload = 'metadata';
+                        v.pause();
+                    } else {
                         v.pause();
                         v.preload = 'none';
                         if (v.hasAttribute('src')) {
-                            v.dataset.src = v.getAttribute('src');
                             v.removeAttribute('src');
-                            v.load()
+                            v.load();
                         }
                     }
                 }
                 );
-                document.querySelectorAll('#feed iframe').forEach(f => {
-                    if (!card?.contains(f)) {
-                        const src = f.getAttribute('src');
-                        if (src && !src.includes('about:blank')) {
-                            f.dataset.src = src;
-                            f.src = 'about:blank'
-                        }
-                    }
-                }
-                )
             }
             function activate(card) {
                 if (!card || activeCard === card)
                     return;
                 activeCard = card;
-                pauseAllExcept(card);
-                const video = card.querySelector('video');
-                if (video) {
-                    if (!video.getAttribute('src') && video.dataset.src)
-                        video.src = video.dataset.src;
-                    video.preload = 'auto';
-                    video.muted = true;
-                    const p = video.play();
-                    if (p?.catch)
-                        p.catch( () => {
-                            toast('Tap the video to start playback if autoplay is blocked.')
-                        }
-                        );
-                    saveSeen(card.dataset.id)
-                } else {
-                    const frame = card.querySelector('iframe');
-                    if (frame?.dataset.src) {
-                        frame.src = frame.dataset.src;
-                        delete frame.dataset.src
-                    }
-                    saveSeen(card.dataset.id)
-                }
-                preloadNextVideo(card);
-                maybeLoadMore()
+                saveSeen(card.dataset.id);
+                syncVideoWindow();
+                maybeLoadMore();
+                pruneDistantCards()
             }
-            function preloadNextVideo(card) {
-                const cards = [...$('feed').querySelectorAll('.reel')]
-                  , i = cards.indexOf(card)
-                  , next = cards[i + 1];
-                if (!next)
-                    return;
-                const v = next.querySelector('video');
-                if (v && !v.getAttribute('src') && v.dataset.src) {
-                    v.src = v.dataset.src;
-                    v.preload = 'metadata'
+            function pruneDistantCards() {
+                const cards = [...$('feed').querySelectorAll('.reel')];
+                const idx = cards.indexOf(activeCard);
+                if (idx > 2) {
+                    for (let i = 0; i < idx - 2; i++) {
+                        const c = cards[i];
+                        if (c !== activeCard) {
+                            loadedIds.delete(String(c.dataset.id));
+                            c.remove();
+                        }
+                    }
                 }
             }
             function observeCards() {
@@ -929,7 +904,7 @@
                     $('feed').append(frag);
                 observeCards();
                 if (!$('feed').querySelector('.reel') && exhausted) {
-                    $('feed').innerHTML = '<div class="empty"><div><h2>You have seen every Reel</h2><p>Start a fresh shuffle from Admin, or add more Reels.</p><button class="glass" onclick="resetSeenAndReload()">Shuffle again</button></div></div>'
+                    $('feed').innerHTML = '<div class="empty"><div><h2>You have seen every Reel</h2><p>You have reached the end of your unseen videos. Reset seen history in Admin to shuffle again.</p><button class="glass" onclick="resetSeenAndReload()">Shuffle again</button></div></div>'
                 }
             }
             async function fetchRandomBatch() {
@@ -957,24 +932,18 @@
                     lastShuffle = rows.length ? Number(rows[rows.length - 1].shuffle_key) + 0.0000001 : Math.random();
                     const fresh = rows.filter(r => !seen.has(String(r.id)) && !loadedIds.has(String(r.id)));
                     if (!fresh.length) {
-                        const {count, error: countError} = await db.from('reels').select('id', {
-                            count: 'exact',
-                            head: true
-                        }).eq('published', true);
-                        if (countError)
-                            throw countError;
-                        if ((count || 0) <= seen.size) {
+                        scanRounds++;
+                        if (scanRounds > 3) {
                             exhausted = true;
                             appendRows([])
                         } else {
                             lastShuffle = Math.random();
-                            setTimeout( () => fetchRandomBatch(), 0)
+                            queueMicrotask( () => fetchRandomBatch())
                         }
                         return
                     }
-                    appendRows(fresh);
-                    if (rows.length < 7 && fresh.length === 0)
-                        exhausted = true
+                    scanRounds = 0;
+                    appendRows(fresh)
                 } catch (e) {
                     console.error(e);
                     setConnection(false);
@@ -1021,6 +990,7 @@
                 loadedIds.clear();
                 activeCard = null;
                 exhausted = false;
+                scanRounds = 0;
                 lastShuffle = Math.random();
                 $('feed').replaceChildren();
                 fetchRandomBatch()
@@ -1139,8 +1109,8 @@
                     return;
                 const parsed = shortUrl($('reelUrl').value.trim());
                 const videoUrl = $('videoUrl').value.trim();
-                if (!parsed && !videoUrl)
-                    return status('manageStatus', 'Enter an Instagram URL or a direct video URL.');
+                if (!videoUrl)
+                    return status('manageStatus', 'A direct MP4/WebM video URL is required for playback. Instagram links alone cannot be played without an embed.');
                 if (videoUrl && !/^https:\/\//i.test(videoUrl))
                     return status('manageStatus', 'Video URL must start with https://');
                 const payload = {
